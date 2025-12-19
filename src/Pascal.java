@@ -1,0 +1,169 @@
+import java.io.BufferedReader;
+import java.io.FileReader;
+
+import wci.frontend.*;
+import wci.intermediate.*;
+import wci.backend.*;
+import wci.message.*;
+
+import static wci.message.MessageType.*;
+
+/*
+Pascal
+Compila o interpreta un programa fuente Pascal
+ */
+
+public class Pascal {
+    private Parser parser; // Parser independiente del lenguaje
+    private Source source; // Scanner independiente del lenguaje
+    private ICode iCode; // codigo intermedio generado
+    private SymTab symTab; // tabla de simbolos generado
+    private Backend backend; // backend
+
+    /*
+    Compila o interpreta un programa fuente Pascal
+    @param operation, ya sea "compile" o "execute"
+    @param filePath, ruta del archivo fuente
+    @param flags, las opciones de la linea de comandos
+     */
+    public Pascal(String operation, String filepath, String flags) {
+        try {
+            boolean intermediate = flags.indexOf('i') > -1;
+            boolean xref = flags.indexOf('x') > -1;
+            source = new Source(new BufferedReader(new FileReader(filepath)));
+            source.addMessageListener(new SourceMessageListener());
+            parser = FrontendFactory.createParser("Pascal", "top-down", source);
+            parser.addMessageListener(new ParserMessageListener());
+            backend = BackendFactory.createBackend(operation);
+            backend.addMessageListener(new BackendMessageListener());
+            parser.parse();
+            source.close();
+            iCode = parser.getiCode();
+            symTab = parser.getSymTab();
+            backend.process(iCode, symTab);
+        } catch (Exception ex) {
+            System.out.println("*** Error de traduccion interna ***");
+            ex.printStackTrace();
+        }
+    }
+
+    private static final String FLAGS = "[-ix]";
+    private static final String USAGE = "Uso: Pascal execute|compile " + FLAGS + " <ruta del archivo fuente>";
+
+    /*
+    El metodo main.
+    @param args, argumentos de la linea de comandos: "compile" o "execute", seguido
+    por las flags opcionales, seguido por la ruta del archivo fuente.
+     */
+
+    public static void main(String[] args) {
+        try {
+            String operation = args[0];
+
+            // Operacion
+            if (!(operation.equalsIgnoreCase("compile") || operation.equalsIgnoreCase("execute"))) {
+                throw new Exception();
+            }
+
+            int i = 0;
+            String flags = "";
+
+            //Flags
+            while ((++i < args.length) && (args[i].charAt(0) == '-')) {
+                flags += args[i].substring(1);
+            }
+
+            // ruta de la fuente
+            if (i < args.length) {
+                String path = args[i];
+                new Pascal(operation, path, flags);
+            } else {
+                throw new Exception();
+            }
+        } catch (Exception ex) {
+            System.out.println(USAGE);
+        }
+    }
+
+    private static final String SOURCE_LINE_FORMAT = "%03d %s";
+
+    /*
+    Listener para los mensajes de la fuente
+     */
+    private class SourceMessageListener implements MessageListener {
+        /*
+        Llamado por la fuente cuando produce un mensaje
+        @param message, el mensaje
+         */
+        public void messageReceived(Message message) {
+            MessageType type = message.getType();
+            Object body[] = (Object[]) message.getBody();
+            switch (type) {
+                case SOURCE_LINE: {
+                    int lineNumber = (Integer) body[0];
+                    String lineText = (String) body[1];
+                    System.out.println(String.format(SOURCE_LINE_FORMAT, lineNumber, lineText));
+                    break;
+                }
+            }
+        }
+    }
+
+    private static final String PARSER_SUMMARY_FORMAT = "\n%,20d lineas fuente." + "\n%,20d errores de sintaxis." + "\n%,20.2f segundos de tiempo total de parseo\n";
+
+    /*
+    Listener para los mensajes de parseo
+     */
+    private class ParserMessageListener implements MessageListener {
+        /*
+        Llamado por el parser cuando produce un mensaje
+        @param message, el mensaje
+         */
+        public void messageReceived(Message message) {
+            MessageType type = message.getType();
+            switch (type) {
+                case PARSER_SUMMARY: {
+                    Number body[] = (Number[]) message.getBody();
+                    int statementCount = (Integer) body[0];
+                    int syntaxErrors = (Integer) body[1];
+                    float elapsedTime = (Float) body[2];
+                    System.out.printf(PARSER_SUMMARY_FORMAT, statementCount, syntaxErrors, elapsedTime);
+                    break;
+                }
+            }
+        }
+    }
+
+    private static final String INTERPRETER_SUMMARY_FORMAT = "\n%,20d sentencias ejecutadas." + "\n%,20d errores en tiempo de ejecucion." + "\n%,20.2f segundos de tiempo de ejecucion total.\n";
+    private static final String COMPILER_SUMMARY_FORMAT = "\n%,20d instrucciones generadas." + "\n%,20.2f segundos en total de tiempo de generacion del codigo.\n";
+
+    /*
+    Listener para los mensajes del backend
+     */
+    private class BackendMessageListener implements MessageListener {
+        /*
+        Llamado por el backend cuando sea que produce un mensaje.
+        @param message, el mensaje
+         */
+        public void messageReceived(Message message) {
+            MessageType type = message.getType();
+            switch (type) {
+                case INTERPRETER_SUMMARY: {
+                    Number body[] = (Number[]) message.getBody();
+                    int executionCount = (Integer) body[0];
+                    int runtimeErrors = (Integer) body[1];
+                    float elapsedTime = (Float) body[2];
+                    System.out.printf(INTERPRETER_SUMMARY_FORMAT, executionCount, runtimeErrors, elapsedTime);
+                    break;
+                }
+                case COMPILER_SUMMARY: {
+                    Number body[] = (Number[]) message.getBody();
+                    int instructionCount = (Integer) body[0];
+                    float elapsedTime = (Float) body[1];
+                    System.out.printf(COMPILER_SUMMARY_FORMAT, instructionCount, elapsedTime);
+                    break;
+                }
+            }
+        }
+    }
+}
