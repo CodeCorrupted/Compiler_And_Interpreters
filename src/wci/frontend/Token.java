@@ -6,7 +6,7 @@ La clase del framework que representa un token devuelto por el scanner
  */
 
 public class Token {
-    protected TokenType token;  // Tipo de token especifico del lenguaje
+    protected TokenType type;  // Tipo de token especifico del lenguaje
     protected String text; // texto del token
     protected Object value; // valor del token
     protected Source source; // fuente
@@ -85,7 +85,7 @@ public class Token {
         return position;
     }
 
-    public TokenType getToken() {
-        return token;
+    public TokenType getType() {
+        return type;
     }
 }

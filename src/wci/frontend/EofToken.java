@@ -5,6 +5,8 @@ EofToken
 El token generico de fin de archivo
  */
 
+import wci.frontend.pascal.PascalTokenType;
+
 public class EofToken extends Token{
     /*
     Constructor
@@ -13,6 +15,11 @@ public class EofToken extends Token{
      */
     public EofToken(Source source) throws Exception {
         super(source);
+    }
+
+    public EofToken(Source source, PascalTokenType pascalTokenType) throws Exception{
+        this(source);
+        type = pascalTokenType;
     }
 
     /*

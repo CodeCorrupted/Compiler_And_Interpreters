@@ -70,7 +70,7 @@ public class Source implements MessageProducer {
     }
 
     /*
-    Returna el caracter fuente seguido del caracter actual sin consumir el
+    Retorna el caracter fuente seguido del caracter actual sin consumir el
     caracter actual
     @return el siguiente caracter
     @throws una Exception si ocurrio un error
@@ -81,7 +81,7 @@ public class Source implements MessageProducer {
             return EOF;
         }
         int nextPos = currentPos + 1;
-        return nextPos < line.length() ? line.charAt(currentPos) : EOL;
+        return nextPos < line.length() ? line.charAt(nextPos) : EOL;
     }
 
     /*
@@ -90,7 +90,7 @@ public class Source implements MessageProducer {
      */
     private void readLine() throws IOException {
         line = reader.readLine(); // null cuando es el final de la fuente
-        currentPos = 0;
+        currentPos = -1;
         if (line != null) {
             ++lineNum;
         }

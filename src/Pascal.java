@@ -6,6 +6,7 @@ import wci.intermediate.*;
 import wci.backend.*;
 import wci.message.*;
 
+import static wci.frontend.pascal.PascalTokenType.STRING;
 import static wci.message.MessageType.*;
 
 /*
@@ -110,6 +111,9 @@ public class Pascal {
     }
 
     private static final String PARSER_SUMMARY_FORMAT = "\n%,20d lineas fuente." + "\n%,20d errores de sintaxis." + "\n%,20.2f segundos de tiempo total de parseo\n";
+    private static final String TOKEN_FORMAT = ">>> %-15s line=%03d, pos=%2d, text=\"%s\"";
+    private static final String VALUE_FORMAT = ">>>              value=%s";
+    private static final int PREFIX_WIDTH = 5;
 
     /*
     Listener para los mensajes de parseo
@@ -122,6 +126,47 @@ public class Pascal {
         public void messageReceived(Message message) {
             MessageType type = message.getType();
             switch (type) {
+                case TOKEN: {
+                    Object body[] = (Object[]) message.getBody();
+                    int line = (Integer) body[0];
+                    int position = (Integer) body[1];
+                    TokenType tokenType = (TokenType) body[2];
+                    String tokenText = (String) body[3];
+                    Object tokenValue = body[4];
+
+                    System.out.println(String.format(TOKEN_FORMAT, tokenType, line, position, tokenText));
+                    if (tokenValue != null) {
+                        if (tokenType == STRING) {
+                            tokenValue = "\"" + tokenValue + "\"";
+                        }
+                        System.out.println(String.format(VALUE_FORMAT, tokenValue));
+                    }
+                    break;
+                }
+                case SYNTAX_ERROR: {
+                    Object body[] = (Object[]) message.getBody();
+                    int lineNumber = (Integer) body[0];
+                    int position = (Integer) body[1];
+                    String tokenText = (String) body[2];
+                    String errorMessage = (String) body[3];
+
+                    int spaceCount = PREFIX_WIDTH + position;
+                    StringBuilder flagBuffer = new StringBuilder();
+                    // Agrega espacios hasta la posicion del error
+                    for (int i = 1; i < spaceCount ; i++) {
+                        flagBuffer.append(' ');
+                    }
+
+                    // Un puntero al error seguido del mensaje de error
+                    flagBuffer.append("^\n*** ").append(errorMessage);
+
+                    // Si hay, texto del token erroneo
+                    if (tokenText != null) {
+                        flagBuffer.append(" [at \"").append(tokenText).append("\"]");
+                    }
+                    System.out.println(flagBuffer.toString());
+                    break;
+                }
                 case PARSER_SUMMARY: {
                     Number body[] = (Number[]) message.getBody();
                     int statementCount = (Integer) body[0];

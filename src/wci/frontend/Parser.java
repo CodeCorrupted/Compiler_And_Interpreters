@@ -14,7 +14,7 @@ será implementada por subclases de lenguajes especidficos
  */
 public abstract class Parser implements MessageProducer {
     protected static SymTab symTab; // tabla de simbolos generados
-    protected static MessageHandler messageHandler; // controlador de mensajes delegado
+    protected static MessageHandler messageHandler; // delega el manejo de mensajes
     static {
         symTab = null;
         messageHandler = new MessageHandler();
