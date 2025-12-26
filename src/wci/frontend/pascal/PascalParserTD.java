@@ -1,10 +1,12 @@
 package wci.frontend.pascal;
 
 import wci.frontend.*;
+import wci.intermediate.SymTabEntry;
 import wci.message.Message;
 
 import static wci.frontend.pascal.PascalErrorCode.IO_ERROR;
 import static wci.frontend.pascal.PascalTokenType.ERROR;
+import static wci.frontend.pascal.PascalTokenType.IDENTIFIER;
 import static wci.message.MessageType.PARSER_SUMMARY;
 import static wci.message.MessageType.TOKEN;
 
@@ -31,14 +33,26 @@ public class PascalParserTD extends Parser {
     public void parse() throws Exception {
         Token token;
         long startTime = System.currentTimeMillis();
+
         try {
             // Cicla en cada token hasta el final del archivo
             while (!((token = nextToken()) instanceof EofToken)) {
                 TokenType tokenType = token.getType();
-                if (tokenType != ERROR){
-                    // Formatea cada token
-                    sendMessage(new Message(TOKEN, new Object[] {token.getLineNumber(), token.getPosition(), tokenType, token.getText(), token.getValue()}));
-                } else {
+
+                // Referencia cruzada solo de los identificadores
+                if (tokenType == IDENTIFIER) {
+                    String name = token.getText().toLowerCase();
+
+                    // Si aun no esta en la tabla de simbolos
+                    // crea e ingresa una nueva entrada para el identificador
+                    SymTabEntry entry = symTabStack.lookup(name);
+                    if (entry == null) {
+                        entry = symTabStack.enterLocal(name);
+                    }
+
+                    // Agrega el numero de linea actual a la entrada
+                    entry.appendLineNumber(token.getLineNumber());
+                } else if (tokenType == ERROR) {
                     errorHandler.flag(token, (PascalErrorCode) token.getValue(), this);
                 }
             }

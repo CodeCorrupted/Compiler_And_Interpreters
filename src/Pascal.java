@@ -5,6 +5,7 @@ import wci.frontend.*;
 import wci.intermediate.*;
 import wci.backend.*;
 import wci.message.*;
+import wci.util.CrossReferencer;
 
 import static wci.frontend.pascal.PascalTokenType.STRING;
 import static wci.message.MessageType.*;
@@ -18,7 +19,7 @@ public class Pascal {
     private Parser parser; // Parser independiente del lenguaje
     private Source source; // Scanner independiente del lenguaje
     private ICode iCode; // codigo intermedio generado
-    private SymTab symTab; // tabla de simbolos generado
+    private SymTabStack symTabStack; // tabla de simbolos generado
     private Backend backend; // backend
 
     /*
@@ -40,8 +41,12 @@ public class Pascal {
             parser.parse();
             source.close();
             iCode = parser.getiCode();
-            symTab = parser.getSymTab();
-            backend.process(iCode, symTab);
+            symTabStack = parser.getSymTabStack();
+            if (xref) {
+                CrossReferencer crossReferencer = new CrossReferencer();
+                crossReferencer.print(symTabStack);
+            }
+            backend.process(iCode, symTabStack);
         } catch (Exception ex) {
             System.out.println("*** Error de traduccion interna ***");
             ex.printStackTrace();

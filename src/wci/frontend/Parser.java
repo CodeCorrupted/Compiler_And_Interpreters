@@ -2,6 +2,8 @@ package wci.frontend;
 
 import wci.intermediate.ICode;
 import wci.intermediate.SymTab;
+import wci.intermediate.SymTabFactory;
+import wci.intermediate.SymTabStack;
 import wci.message.Message;
 import wci.message.MessageHandler;
 import wci.message.MessageListener;
@@ -13,10 +15,10 @@ Una clase del framework independiente del lenguaje. Esta clase abstracta del par
 será implementada por subclases de lenguajes especidficos
  */
 public abstract class Parser implements MessageProducer {
-    protected static SymTab symTab; // tabla de simbolos generados
+    protected static SymTabStack symTabStack; // pila de tabla de simbolos
     protected static MessageHandler messageHandler; // delega el manejo de mensajes
     static {
-        symTab = null;
+        symTabStack = SymTabFactory.createSymTabStack();
         messageHandler = new MessageHandler();
     }
     protected Scanner scanner; // Scanner usado por el parser
@@ -86,10 +88,6 @@ public abstract class Parser implements MessageProducer {
         messageHandler.sendMessage(message);
     }
 
-    public static SymTab getSymTab() {
-        return symTab;
-    }
-
     public static MessageHandler getMessageHandler() {
         return messageHandler;
     }
@@ -100,5 +98,9 @@ public abstract class Parser implements MessageProducer {
 
     public ICode getiCode() {
         return iCode;
+    }
+
+    public SymTabStack getSymTabStack() {
+        return symTabStack;
     }
 }
