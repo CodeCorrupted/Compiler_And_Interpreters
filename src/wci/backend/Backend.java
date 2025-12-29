@@ -1,7 +1,6 @@
 package wci.backend;
 
 import wci.intermediate.ICode;
-import wci.intermediate.SymTab;
 import wci.intermediate.SymTabStack;
 import wci.message.Message;
 import wci.message.MessageHandler;
@@ -19,7 +18,7 @@ public abstract class Backend implements MessageProducer {
     static {
         messageHandler = new MessageHandler();
     }
-    protected SymTab symTab; // tabla de simbolos
+    protected SymTabStack symTabStack; // tabla de simbolos
     protected ICode iCode; // codigo intermedio
 
     /*
@@ -43,8 +42,8 @@ public abstract class Backend implements MessageProducer {
         messageHandler.sendMessage(message);
     }
 
-    public SymTab getSymTab() {
-        return symTab;
+    public SymTabStack getSymTab() {
+        return symTabStack;
     }
 
     public ICode getiCode() {
