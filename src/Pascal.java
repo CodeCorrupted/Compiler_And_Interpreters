@@ -6,6 +6,7 @@ import wci.intermediate.*;
 import wci.backend.*;
 import wci.message.*;
 import wci.util.CrossReferencer;
+import wci.util.ParseTreePrinter;
 
 import static wci.frontend.pascal.PascalTokenType.STRING;
 import static wci.message.MessageType.*;
@@ -47,6 +48,10 @@ public class Pascal {
                 crossReferencer.print(symTabStack);
             }
             backend.process(iCode, symTabStack);
+            if (intermediate) {
+                ParseTreePrinter treePrinter = new ParseTreePrinter(System.out);
+                treePrinter.print(iCode);
+            }
         } catch (Exception ex) {
             System.out.println("*** Error de traduccion interna ***");
             ex.printStackTrace();

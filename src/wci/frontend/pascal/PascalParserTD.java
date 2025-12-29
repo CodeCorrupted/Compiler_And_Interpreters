@@ -1,12 +1,15 @@
 package wci.frontend.pascal;
 
 import wci.frontend.*;
+import wci.frontend.pascal.parsers.StatementParser;
+import wci.intermediate.ICodeFactory;
+import wci.intermediate.ICodeNode;
+import wci.intermediate.ICodeNodeType;
 import wci.intermediate.SymTabEntry;
 import wci.message.Message;
 
-import static wci.frontend.pascal.PascalErrorCode.IO_ERROR;
-import static wci.frontend.pascal.PascalTokenType.ERROR;
-import static wci.frontend.pascal.PascalTokenType.IDENTIFIER;
+import static wci.frontend.pascal.PascalErrorCode.*;
+import static wci.frontend.pascal.PascalTokenType.*;
 import static wci.message.MessageType.PARSER_SUMMARY;
 import static wci.message.MessageType.TOKEN;
 
@@ -29,32 +32,34 @@ public class PascalParserTD extends Parser {
     /*
     Parsea un programa fuente Pascal y genera la tabla de simbolos
     y el codigo intermedio
+    @throws Exception, si ocurrio un error
      */
     public void parse() throws Exception {
-        Token token;
         long startTime = System.currentTimeMillis();
+        iCode = ICodeFactory.createICode();
 
         try {
-            // Cicla en cada token hasta el final del archivo
-            while (!((token = nextToken()) instanceof EofToken)) {
-                TokenType tokenType = token.getType();
+            Token token = nextToken();
+            ICodeNode rootNode = null;
 
-                // Referencia cruzada solo de los identificadores
-                if (tokenType == IDENTIFIER) {
-                    String name = token.getText().toLowerCase();
+            // Busca el token BEGIN para parsear una sentencia compuesta
+            if (token.getType() == BEGIN) {
+                StatementParser statementParser = new StatementParser(this);
+                rootNode = statementParser.parse(token);
+                token = currentToken();
+            } else {
+                errorHandler.flag(token, UNEXPECTED_TOKEN, this);
+            }
 
-                    // Si aun no esta en la tabla de simbolos
-                    // crea e ingresa una nueva entrada para el identificador
-                    SymTabEntry entry = symTabStack.lookup(name);
-                    if (entry == null) {
-                        entry = symTabStack.enterLocal(name);
-                    }
+            // Busca el punto final
+            if (token.getType() != DOT) {
+                errorHandler.flag(token,MISSING_PERIOD, this);
+            }
+            token = currentToken();
 
-                    // Agrega el numero de linea actual a la entrada
-                    entry.appendLineNumber(token.getLineNumber());
-                } else if (tokenType == ERROR) {
-                    errorHandler.flag(token, (PascalErrorCode) token.getValue(), this);
-                }
+            // Establce el nodo root del arbol de parseo
+            if (rootNode != null) {
+                iCode.setRoot(rootNode);
             }
 
             // Envia el mensaje resumido del parser
@@ -71,5 +76,13 @@ public class PascalParserTD extends Parser {
      */
     public int getErrorCount() {
         return errorHandler.getErrorCount();
+    }
+
+    /*
+    Constructor para las subclases
+    @param parent, el parser padre
+     */
+    public PascalParserTD(PascalParserTD parent) {
+        super(parent.getScanner());
     }
 }
