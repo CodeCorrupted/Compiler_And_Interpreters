@@ -4,6 +4,8 @@ import wci.frontend.*;
 import wci.frontend.pascal.*;
 import wci.intermediate.*;
 
+import java.util.EnumSet;
+
 import static wci.frontend.pascal.PascalErrorCode.*;
 import static wci.frontend.pascal.PascalTokenType.*;
 import static wci.intermediate.icodeimpl.ICodeKeyImpl.LINE;
@@ -17,6 +19,12 @@ public class StatementParser extends PascalParserTD {
     public StatementParser(PascalParserTD parent) {
         super(parent);
     }
+
+    // Conjunto de sincronizacion para comenzar una sentencia
+    protected static final EnumSet<PascalTokenType> STMT_START_SET = EnumSet.of(BEGIN, CASE, FOR, PascalTokenType.IF, REPEAT, WHILE, IDENTIFIER, SEMICOLON);
+
+    // Conjunto de sincronizacion para seguir una sentencia
+    protected static final EnumSet<PascalTokenType> STMT_FOLLOW_SET = EnumSet.of(SEMICOLON, END, ELSE, UNTIL, DOT);
 
     /*
     Parsea una sentencia
@@ -40,6 +48,36 @@ public class StatementParser extends PascalParserTD {
             case IDENTIFIER: {
                 AssignmentStatementParser assignmentParser = new AssignmentStatementParser(this);
                 statementNode = assignmentParser.parse(token);
+                break;
+            }
+
+            case REPEAT: {
+                RepeatStatementParser repeatParser = new RepeatStatementParser(this);
+                statementNode = repeatParser.parse(token);
+                break;
+            }
+
+            case WHILE: {
+                WhileStatementParser whileParser = new WhileStatementParser(this);
+                statementNode = whileParser.parse(token);
+                break;
+            }
+
+            case FOR: {
+                ForStatementParser forParser = new ForStatementParser(this);
+                statementNode = forParser.parse(token);
+                break;
+            }
+
+            case IF: {
+                IfStatementParser ifParser = new IfStatementParser(this);
+                statementNode = ifParser.parse(token);
+                break;
+            }
+
+            case CASE: {
+                CaseStatementParser caseParser = new CaseStatementParser(this);
+                statementNode = caseParser.parse(token);
                 break;
             }
 
@@ -75,6 +113,10 @@ public class StatementParser extends PascalParserTD {
     @throws Exception, si ocurrio un error
      */
     protected void parseList(Token token, ICodeNode parentNode, PascalTokenType terminator, PascalErrorCode errorCode) throws Exception{
+        // Conjunto de sincronizacion para el terminator
+        EnumSet<PascalTokenType> terminatorSet = STMT_START_SET.clone();
+        terminatorSet.add(terminator);
+
         // Cicla para parsear cada sentencia hasta el token END
         // o el final del archivo fuente
         while (!(token instanceof EofToken) && (token.getType() != terminator)) {
@@ -88,11 +130,15 @@ public class StatementParser extends PascalParserTD {
             // Busca el punto y coma entre sentencias
             if (tokenType == SEMICOLON) {
                 token = nextToken(); // Consume el ;
-                // Si es el comienzo de la siguiente sentencia de asignacion,
+                // Si es el comienzo de la siguiente sentencia
                 // entonces falta un punto y coma
-            } else if (tokenType == IDENTIFIER) {
+            } else if (STMT_START_SET.contains(tokenType)) {
                 errorHandler.flag(token, MISSING_SEMICOLON, this);
             }
+
+            // Sincroniza al inicio de la siguiente sentencia
+            // o al terminator
+            token = synchronize(terminatorSet);
         }
 
         // Busca el token terminator

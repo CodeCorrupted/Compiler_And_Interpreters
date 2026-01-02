@@ -21,6 +21,9 @@ import java.util.EnumSet;
 import java.util.HashMap;
 
 public class ExpressionParser extends StatementParser{
+    // Conjunto de sincronizacion para el comienzo de una expresion
+    static final EnumSet<PascalTokenType> EXPR_START_SET = EnumSet.of(PLUS, MINUS, IDENTIFIER, INTEGER, REAL, STRING, PascalTokenType.NOT, LEFT_PAREN);
+
     public ExpressionParser(PascalParserTD parent) {
         super(parent);
     }

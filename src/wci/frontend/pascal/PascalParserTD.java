@@ -8,6 +8,8 @@ import wci.intermediate.ICodeNodeType;
 import wci.intermediate.SymTabEntry;
 import wci.message.Message;
 
+import java.util.EnumSet;
+
 import static wci.frontend.pascal.PascalErrorCode.*;
 import static wci.frontend.pascal.PascalTokenType.*;
 import static wci.message.MessageType.PARSER_SUMMARY;
@@ -84,5 +86,30 @@ public class PascalParserTD extends Parser {
      */
     public PascalParserTD(PascalParserTD parent) {
         super(parent.getScanner());
+    }
+
+    /*
+    Sincroniza el parser
+    @param syncSet, el conjunto de tipos de tokens para sincronizar el parser
+    @return el token donde el parser ha sincronizado
+    @throws Exception, si ocurrio un error
+     */
+    public Token synchronize(EnumSet syncSet) throws Exception {
+        Token token = currentToken();
+
+        // Si el token actual no esta en el conjunto de sincronizacion,
+        // entonces es inesperado y el parser se debe recuperar
+        if (!syncSet.contains(token.getType())) {
+            // Señala el token inesperado
+            errorHandler.flag(token, UNEXPECTED_TOKEN, this);
+
+            // Se recupera al saltar tokens que no
+            // estan en el conjunto de sincronizacion
+            do {
+                token = nextToken();
+            } while (!(token instanceof EofToken) && !syncSet.contains(token.getType()));
+        }
+
+        return token;
     }
 }

@@ -2,9 +2,12 @@ package wci.frontend.pascal.parsers;
 
 import wci.frontend.Token;
 import wci.frontend.pascal.PascalParserTD;
+import wci.frontend.pascal.PascalTokenType;
 import wci.intermediate.ICodeFactory;
 import wci.intermediate.ICodeNode;
 import wci.intermediate.SymTabEntry;
+
+import java.util.EnumSet;
 
 import static wci.frontend.pascal.PascalErrorCode.MISSING_COLON_EQUALS;
 import static wci.frontend.pascal.PascalTokenType.COLON_EQUALS;
@@ -16,6 +19,13 @@ public class AssignmentStatementParser extends StatementParser{
 
     public AssignmentStatementParser(PascalParserTD parent) {
         super(parent);
+    }
+
+    // Conjunto de sincronizacion para el token :=
+    private static final EnumSet<PascalTokenType> COLON_EQUALS_SET = ExpressionParser.EXPR_START_SET.clone();
+    static {
+        COLON_EQUALS_SET.add(COLON_EQUALS);
+        COLON_EQUALS_SET.addAll(StatementParser.STMT_FOLLOW_SET);
     }
 
     /*
@@ -46,7 +56,8 @@ public class AssignmentStatementParser extends StatementParser{
         // El nodo ASSIGN adopta el nodo variable como su primer hijo
         assignNode.addChild(variableNode);
 
-        // Busca el token :=
+        // Sincroniza el token :=
+        token = synchronize(COLON_EQUALS_SET);
         if (token.getType() == COLON_EQUALS) {
             token = nextToken(); // consume el :=
         } else {
