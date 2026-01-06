@@ -14,6 +14,8 @@ public class SymTabEntryImpl extends HashMap<SymTabKey, Object> implements SymTa
     private String name; // nombre de la entrada
     private SymTab symTab; // tabla de simbolos padre
     private ArrayList<Integer> lineNumbers; // numeros de linea fuente
+    private Definition definition; // como esta definido el identificador
+    private TypeSpec typeSpec; // especificacion de tipo
 
     /*
     Constructor
@@ -65,5 +67,25 @@ public class SymTabEntryImpl extends HashMap<SymTabKey, Object> implements SymTa
      */
     public Object getAttribute(SymTabKey key) {
         return get(key);
+    }
+
+    @Override
+    public void setDefinition(Definition definition) {
+        this.definition = definition;
+    }
+
+    @Override
+    public Definition getDefinition() {
+        return this.definition;
+    }
+
+    @Override
+    public void setTypeSpec(TypeSpec typeSpec) {
+        this.typeSpec = typeSpec;
+    }
+
+    @Override
+    public TypeSpec getTypeSpec() {
+        return this.typeSpec;
     }
 }

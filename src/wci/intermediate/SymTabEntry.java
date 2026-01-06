@@ -46,4 +46,28 @@ public interface SymTabEntry {
     @return el valor del atributo
      */
     public Object getAttribute(SymTabKey key);
+
+    /*
+    Setter
+    @param definition, la definicion a establecer
+     */
+    public void setDefinition(Definition definition);
+
+    /*
+    Getter
+    @return la definicion
+     */
+    public Definition getDefinition();
+
+    /*
+    Setter
+    @param typeSpec, la especificacion de tipo a establecer
+     */
+    public void setTypeSpec(TypeSpec typeSpec);
+
+    /*
+    Getter
+    @return la especificacion de tipo
+     */
+    public TypeSpec getTypeSpec();
 }

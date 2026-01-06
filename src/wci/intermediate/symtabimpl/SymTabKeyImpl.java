@@ -12,7 +12,7 @@ public enum SymTabKeyImpl implements SymTabKey {
     CONSTANT_VALUE,
 
     // Proceso o funcion
-    ROUTINE_CODE, ROUTINE_SYMTAB, RUTINE_ICODE,
+    ROUTINE_ICODE, ROUTINE_SYMTAB, RUTINE_ICODE,
     ROUTINE_PARMS, ROUTINE_ROUTINES,
 
     // valor de una variable o record

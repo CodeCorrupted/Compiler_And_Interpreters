@@ -22,7 +22,6 @@ public abstract class Parser implements MessageProducer {
         messageHandler = new MessageHandler();
     }
     protected Scanner scanner; // Scanner usado por el parser
-    protected ICode iCode; // codigo intermedio generado por este parser
 
     /*
     Constructor
@@ -30,7 +29,6 @@ public abstract class Parser implements MessageProducer {
      */
     protected Parser(Scanner scanner) {
         this.scanner = scanner;
-        this.iCode = null;
     }
 
     /*
@@ -94,10 +92,6 @@ public abstract class Parser implements MessageProducer {
 
     public Scanner getScanner() {
         return scanner;
-    }
-
-    public ICode getiCode() {
-        return iCode;
     }
 
     public SymTabStack getSymTabStack() {

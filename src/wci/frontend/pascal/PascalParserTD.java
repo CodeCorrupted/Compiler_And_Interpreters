@@ -1,19 +1,22 @@
 package wci.frontend.pascal;
 
 import wci.frontend.*;
+import wci.frontend.pascal.parsers.BlockParser;
 import wci.frontend.pascal.parsers.StatementParser;
+import wci.intermediate.ICode;
 import wci.intermediate.ICodeFactory;
 import wci.intermediate.ICodeNode;
-import wci.intermediate.ICodeNodeType;
 import wci.intermediate.SymTabEntry;
+import wci.intermediate.symtabimpl.DefinitionImpl;
+import wci.intermediate.symtabimpl.Predefined;
 import wci.message.Message;
 
 import java.util.EnumSet;
 
 import static wci.frontend.pascal.PascalErrorCode.*;
 import static wci.frontend.pascal.PascalTokenType.*;
+import static wci.intermediate.symtabimpl.SymTabKeyImpl.*;
 import static wci.message.MessageType.PARSER_SUMMARY;
-import static wci.message.MessageType.TOKEN;
 
 /*
 PascalParserTD
@@ -30,6 +33,7 @@ public class PascalParserTD extends Parser {
     }
 
     protected static PascalErrorHandler errorHandler = new PascalErrorHandler();
+    private SymTabEntry routineId; // nombre de la rutina siendo parseada
 
     /*
     Parsea un programa fuente Pascal y genera la tabla de simbolos
@@ -38,33 +42,38 @@ public class PascalParserTD extends Parser {
      */
     public void parse() throws Exception {
         long startTime = System.currentTimeMillis();
-        iCode = ICodeFactory.createICode();
+
+        ICode iCode = ICodeFactory.createICode();
+        Predefined.initialize(symTabStack);
+
+        // Crea una entrada de tabla de simbolos de identificador de progrma tonto
+        routineId = symTabStack.enterLocal("DummyProgramName".toLowerCase());
+        routineId.setDefinition(DefinitionImpl.PROGRAM);
+        symTabStack.setProgramId(routineId);
+
+        // Empuja una nueva tabla de simbolos a la pila de tabla de simbolos y
+        // establce la tabla de simbolos de la rutina y el codigo intermedio
+        routineId.setAttribute(ROUTINE_SYMTAB, symTabStack.push());
+        routineId.setAttribute(ROUTINE_ICODE, iCode);
+
+        BlockParser blockParser = new BlockParser(this);
 
         try {
             Token token = nextToken();
-            ICodeNode rootNode = null;
 
-            // Busca el token BEGIN para parsear una sentencia compuesta
-            if (token.getType() == BEGIN) {
-                StatementParser statementParser = new StatementParser(this);
-                rootNode = statementParser.parse(token);
-                token = currentToken();
-            } else {
-                errorHandler.flag(token, UNEXPECTED_TOKEN, this);
-            }
+            // Parsea un bloque
+            ICodeNode rootNode = blockParser.parse(token, routineId);
+            iCode.setRoot(rootNode);
+            symTabStack.pop();
 
             // Busca el punto final
+            token = currentToken();
             if (token.getType() != DOT) {
-                errorHandler.flag(token,MISSING_PERIOD, this);
+                errorHandler.flag(token, MISSING_PERIOD, this);
             }
             token = currentToken();
 
-            // Establce el nodo root del arbol de parseo
-            if (rootNode != null) {
-                iCode.setRoot(rootNode);
-            }
-
-            // Envia el mensaje resumido del parser
+            // envia el mensaje de resumen del parser
             float elapsedTime = (System.currentTimeMillis() - startTime) / 1000f;
             sendMessage(new Message(PARSER_SUMMARY, new Number[] {token.getLineNumber(), getErrorCount(), elapsedTime}));
         } catch (java.io.IOException ex) {

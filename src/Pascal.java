@@ -9,6 +9,7 @@ import wci.util.CrossReferencer;
 import wci.util.ParseTreePrinter;
 
 import static wci.frontend.pascal.PascalTokenType.STRING;
+import static wci.intermediate.symtabimpl.SymTabKeyImpl.ROUTINE_ICODE;
 import static wci.message.MessageType.*;
 
 /*
@@ -41,16 +42,23 @@ public class Pascal {
             backend.addMessageListener(new BackendMessageListener());
             parser.parse();
             source.close();
-            iCode = parser.getiCode();
-            symTabStack = parser.getSymTabStack();
-            if (xref) {
-                CrossReferencer crossReferencer = new CrossReferencer();
-                crossReferencer.print(symTabStack);
-            }
-            backend.process(iCode, symTabStack);
-            if (intermediate) {
-                ParseTreePrinter treePrinter = new ParseTreePrinter(System.out);
-                treePrinter.print(iCode);
+            if (parser.getErrorCount() == 0) {
+                symTabStack = parser.getSymTabStack();
+
+                SymTabEntry programId = symTabStack.getProgramId();
+                iCode = (ICode) programId.getAttribute(ROUTINE_ICODE);
+
+                if (xref) {
+                    CrossReferencer crossReferencer = new CrossReferencer();
+                    crossReferencer.print(symTabStack);
+                }
+
+                if (intermediate) {
+                    ParseTreePrinter treePrinter = new ParseTreePrinter(System.out);
+                    treePrinter.print(symTabStack);
+                }
+
+                backend.process(iCode, symTabStack);
             }
         } catch (Exception ex) {
             System.out.println("*** Error de traduccion interna ***");

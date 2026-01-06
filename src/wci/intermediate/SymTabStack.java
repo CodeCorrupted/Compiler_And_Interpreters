@@ -44,4 +44,37 @@ public interface SymTabStack {
     @return la entrada, o null si no existe
      */
     public SymTabEntry lookup(String name);
+
+    /*
+    Setter
+    @param entry, la entrada de tabla de simbolos para el
+    identificador del programa principal
+     */
+    public void setProgramId(SymTabEntry entry);
+
+    /*
+    Getter
+    @return la entrada de tabla de simbolos para el
+    identificador del programa principal
+     */
+    public SymTabEntry getProgramId();
+
+    /*
+    Empuja una nueva tabla de simbolos en la pila
+    @return la tabla de simbolos empujada
+     */
+    public SymTab push();
+
+    /*
+    Empuja una tabla de simbolos a la pila
+    @param symTab, la tabla de simbolos a empujar
+    @return la tabla de simbolos empujada
+     */
+    public SymTab push(SymTab symTab);
+
+    /*
+    Saca una tabla de simbolos del stack
+    @return la tabla de simbolos extraida
+     */
+    public SymTab pop();
 }

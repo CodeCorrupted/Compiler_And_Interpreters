@@ -9,6 +9,9 @@ import java.io.PrintStream;
 import wci.intermediate.*;
 import wci.intermediate.icodeimpl.*;
 
+import static wci.intermediate.symtabimpl.SymTabKeyImpl.ROUTINE_ICODE;
+import static wci.intermediate.symtabimpl.SymTabKeyImpl.ROUTINE_ROUTINES;
+
 /*
 ParseTreePrinter
 Imprime un arbol de parseo
@@ -43,13 +46,36 @@ public class ParseTreePrinter {
 
     /*
     Imprime el codigo intermedio como un arbol de parseo
-    @param iCode, el codigo intermedio
+    @param symTabStack, la pila de tablas de simbolos
      */
-    public void print(ICode iCode) {
-        ps.println("\n===== INTERMEDIATE CODE =====\n");
+    public void print(SymTabStack symTabStack) {
+        ps.println("\n===== INTERMEDIATE CODE =====");
 
-        printNode((ICodeNodeImpl) iCode.getRoot());
-        printLine();
+        SymTabEntry programId = symTabStack.getProgramId();
+        printRoutine(programId);
+    }
+
+    /*
+    Imprime el arbol de parseo para una rutina
+    @param routineId, la entrada de tabla de simbolos del identificador de rutina
+     */
+    private void printRoutine(SymTabEntry routineId) {
+        Definition definition = routineId.getDefinition();
+        System.out.println("\n*** " + definition.toString() + " " + routineId.getName() + " ***\n");
+
+        // Imprime el codigo intermedio en la entrada de tabla de simbolos de la rutina
+        ICode iCode = (ICode) routineId.getAttribute(ROUTINE_ICODE);
+        if (iCode.getRoot() != null) {
+            printNode((ICodeNodeImpl) iCode.getRoot());
+        }
+
+        // Imprime cualquier proceso y función definido en la rutina
+        ArrayList<SymTabEntry> routineIds = (ArrayList<SymTabEntry>) routineId.getAttribute(ROUTINE_ROUTINES);
+        if (routineIds != null) {
+            for (SymTabEntry rtnId : routineIds) {
+                printRoutine(rtnId);
+            }
+        }
     }
 
     /*
