@@ -6,9 +6,13 @@ import wci.frontend.pascal.PascalTokenType;
 import wci.intermediate.ICodeFactory;
 import wci.intermediate.ICodeNode;
 import wci.intermediate.SymTabEntry;
+import wci.intermediate.TypeSpec;
+import wci.intermediate.symtabimpl.Predefined;
+import wci.intermediate.typeimpl.TypeChecker;
 
 import java.util.EnumSet;
 
+import static wci.frontend.pascal.PascalErrorCode.INCOMPATIBLE_TYPES;
 import static wci.frontend.pascal.PascalErrorCode.MISSING_COLON_EQUALS;
 import static wci.frontend.pascal.PascalTokenType.COLON_EQUALS;
 import static wci.intermediate.icodeimpl.ICodeKeyImpl.ID;
@@ -31,30 +35,21 @@ public class AssignmentStatementParser extends StatementParser{
     /*
         Parsea una sentencia de asignacion
         @param token, el token inicial
-        @return el nodo root del arbol de parseo generado
+        @return informacion intermedia conteniendo el nodo root del
+        arbol de parseo generado y la especificacion de tipo
         @throws Exception, si ocurrio un error
          */
     public ICodeNode parse(Token token) throws Exception{
         // Crea el nodo ASSIGN
         ICodeNode assignNode = ICodeFactory.createICodeNode(ASSIGN);
 
-        // Busca el identificador objetivo en la pila de tabla de simbolos
-        // Ingresa el identificador a la tabla si no se encuentra
-        String targetName = token.getText().toLowerCase();
-        SymTabEntry targetId = symTabStack.lookup(targetName);
-        if (targetId == null) {
-            targetId = symTabStack.enterLocal(targetName);
-        }
-        targetId.appendLineNumber(token.getLineNumber());
+        // Parsea la variable objetivo
+        VariableParser variableParser = new VariableParser(this);
+        ICodeNode targetNode = variableParser.parse(token);
+        TypeSpec targetType = targetNode != null ? targetNode.getTypeSpec() : Predefined.undefinedType;
 
-        token = nextToken(); // consume el token de identificador
-
-        // Crea el nodo de la variable y establece su atributo name
-        ICodeNode variableNode = ICodeFactory.createICodeNode(VARIABLE);
-        variableNode.setAttribute(ID, targetId);
-
-        // El nodo ASSIGN adopta el nodo variable como su primer hijo
-        assignNode.addChild(variableNode);
+        // El nodo ASSIGN adopta el nodo de variable como su primer hijo
+        assignNode.addChild(targetNode);
 
         // Sincroniza el token :=
         token = synchronize(COLON_EQUALS_SET);
@@ -67,8 +62,16 @@ public class AssignmentStatementParser extends StatementParser{
         // Parsea la expresion. El nodo ASSIGN adopta el nodo
         // de la expresion como su segundo hijo
         ExpressionParser expressionParser = new ExpressionParser(this);
-        assignNode.addChild(expressionParser.parse(token));
+        ICodeNode exprNode = expressionParser.parse(token);
+        assignNode.addChild(exprNode);
 
+        // Revision de tipo: Asignacion compatible?
+        TypeSpec exprType = exprNode != null ? exprNode.getTypeSpec() : Predefined.undefinedType;
+        if (!TypeChecker.areAssignmentCompatible(targetType, exprType)) {
+            errorHandler.flag(token, INCOMPATIBLE_TYPES, this);
+        }
+
+        assignNode.setTypeSpec(targetType);
         return assignNode;
     }
 }

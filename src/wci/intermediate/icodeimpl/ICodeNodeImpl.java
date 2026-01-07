@@ -17,6 +17,7 @@ public class ICodeNodeImpl extends HashMap<ICodeKey, Object> implements ICodeNod
     private ICodeNodeType type; // tipo de nodo
     private ICodeNode parent; // nodo padre
     private ArrayList<ICodeNode> children; // ArrayList de los hijos
+    private TypeSpec typeSpec; // especificacion de tipo de dato
 
     /*
     Constructor
@@ -78,6 +79,16 @@ public class ICodeNodeImpl extends HashMap<ICodeKey, Object> implements ICodeNod
         }
 
         return copy;
+    }
+
+    @Override
+    public void setTypeSpec(TypeSpec typeSpec) {
+        this.typeSpec = typeSpec;
+    }
+
+    @Override
+    public TypeSpec getTypeSpec() {
+        return typeSpec;
     }
 
     @Override

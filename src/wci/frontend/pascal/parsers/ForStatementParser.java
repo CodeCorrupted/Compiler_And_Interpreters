@@ -6,14 +6,17 @@ import wci.frontend.pascal.PascalParserTD;
 import wci.frontend.pascal.PascalTokenType;
 import wci.intermediate.ICodeFactory;
 import wci.intermediate.ICodeNode;
+import wci.intermediate.TypeSpec;
+import wci.intermediate.symtabimpl.Predefined;
+import wci.intermediate.typeimpl.TypeChecker;
 
 import java.util.EnumSet;
 
-import static wci.frontend.pascal.PascalErrorCode.MISSING_DO;
-import static wci.frontend.pascal.PascalErrorCode.MISSING_TO_DOWNTO;
+import static wci.frontend.pascal.PascalErrorCode.*;
 import static wci.frontend.pascal.PascalTokenType.*;
 import static wci.intermediate.icodeimpl.ICodeKeyImpl.VALUE;
 import static wci.intermediate.icodeimpl.ICodeNodeTypeImpl.*;
+import static wci.intermediate.typeimpl.TypeFormImpl.ENUMERATION;
 
 public class ForStatementParser extends StatementParser{
     public ForStatementParser(PascalParserTD parent) {
@@ -55,6 +58,13 @@ public class ForStatementParser extends StatementParser{
         // Parsea la asignacion inicial embebida
         AssignmentStatementParser assignmentParser = new AssignmentStatementParser(this);
         ICodeNode initAssignNode = assignmentParser.parse(token);
+        TypeSpec controlType = initAssignNode != null ? initAssignNode.getTypeSpec() : Predefined.undefinedType;
+
+        // Revision de tipo: el tipo de la variable de control
+        // debe ser entera o de enumeracion
+        if (!TypeChecker.isInteger(controlType) && (controlType.getForm() != ENUMERATION)) {
+            errorHandler.flag(token, INCOMPATIBLE_TYPES, this);
+        }
 
         // Establece el atributo del numero de linea actual
         setLineNumber(initAssignNode, targetToken);
@@ -78,16 +88,25 @@ public class ForStatementParser extends StatementParser{
 
         // Crea un nodo de operacion relacional: GT para TO o LT para DOWNTO
         ICodeNode relOpNode = ICodeFactory.createICodeNode(direction == TO ? GT : LT);
+        relOpNode.setTypeSpec(Predefined.booleanType);
 
-        // Copia el nodo de VARIABLE de control. El nodo de operador
-        // relacional adopta la expresion como su segundo hijo
+        // Copia el nodo de VARIABLE de control. El nodo de operador relacional
+        // adopta el nodo de VARIABLE copiado como su primer hijo
         ICodeNode controlVarNode = initAssignNode.getChildren().get(0);
         relOpNode.addChild(controlVarNode.copy());
 
         // Parsea la expresion de terminacion. El nodo de operador relacional
         // adopta la expresion como su segundo hijo
         ExpressionParser expressionParser = new ExpressionParser(this);
-        relOpNode.addChild(expressionParser.parse(token));
+        ICodeNode exprNode = expressionParser.parse(token);
+        relOpNode.addChild(exprNode);
+
+        // Revision de tipo: el tipo de la expresion de terminacion debe
+        // ser compatible en asignacion con el tipo de la variable de control
+        TypeSpec exprType = exprNode != null ? exprNode.getTypeSpec() : Predefined.undefinedType;
+        if (!TypeChecker.areAssignmentCompatible(controlType, exprType)) {
+            errorHandler.flag(token, INCOMPATIBLE_TYPES, this);
+        }
 
         // El nodo TEST adopta el nodo de operador relacional como su
         // unico hijo. El nodo LOOP adopta el nodo TEST como su primer hijo

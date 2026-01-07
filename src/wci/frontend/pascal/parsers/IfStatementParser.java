@@ -5,10 +5,14 @@ import wci.frontend.pascal.PascalParserTD;
 import wci.frontend.pascal.PascalTokenType;
 import wci.intermediate.ICodeFactory;
 import wci.intermediate.ICodeNode;
+import wci.intermediate.TypeSpec;
 import wci.intermediate.icodeimpl.ICodeNodeTypeImpl;
+import wci.intermediate.symtabimpl.Predefined;
+import wci.intermediate.typeimpl.TypeChecker;
 
 import java.util.EnumSet;
 
+import static wci.frontend.pascal.PascalErrorCode.INCOMPATIBLE_TYPES;
 import static wci.frontend.pascal.PascalErrorCode.MISSING_THEN;
 import static wci.frontend.pascal.PascalTokenType.ELSE;
 import static wci.frontend.pascal.PascalTokenType.THEN;
@@ -41,7 +45,14 @@ public class IfStatementParser extends StatementParser{
         // Parsea la expresion
         // El nodo IF adopta el subarbol de expresion como su primer hijo
         ExpressionParser expressionParser = new ExpressionParser(this);
-        ifNode.addChild(expressionParser.parse(token));
+        ICodeNode exprNode = expressionParser.parse(token);
+        ifNode.addChild(exprNode);
+
+        // Revision de tipo: el tipo de expresion debe ser booleano
+        TypeSpec exprType = exprNode != null ? exprNode.getTypeSpec() : Predefined.undefinedType;
+        if (!TypeChecker.isBoolean(exprType)) {
+            errorHandler.flag(token, INCOMPATIBLE_TYPES, this);
+        }
 
         // Sincroniza al THEN
         token = synchronize(THEN_SET);

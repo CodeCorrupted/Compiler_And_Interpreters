@@ -5,8 +5,9 @@ import wci.frontend.Token;
 import wci.frontend.TokenType;
 import wci.frontend.pascal.PascalParserTD;
 import wci.frontend.pascal.PascalTokenType;
-import wci.intermediate.ICodeFactory;
-import wci.intermediate.ICodeNode;
+import wci.intermediate.*;
+import wci.intermediate.symtabimpl.Predefined;
+import wci.intermediate.typeimpl.TypeChecker;
 
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -15,11 +16,15 @@ import static wci.frontend.pascal.PascalErrorCode.*;
 import static wci.frontend.pascal.PascalTokenType.*;
 import static wci.intermediate.icodeimpl.ICodeKeyImpl.VALUE;
 import static wci.intermediate.icodeimpl.ICodeNodeTypeImpl.*;
+import static wci.intermediate.symtabimpl.DefinitionImpl.*;
+import static wci.intermediate.symtabimpl.SymTabKeyImpl.CONSTANT_VALUE;
+import static wci.intermediate.typeimpl.TypeFormImpl.ENUMERATION;
 
 public class CaseStatementParser extends StatementParser{
     public CaseStatementParser(PascalParserTD parent) {
         super(parent);
     }
+    private TypeSpec expressionType;
 
     // Conjunto de sincronizacion para el comienzo de una constante de opcion de CASE
     private static final EnumSet<PascalTokenType> CONSTANT_START_SET = EnumSet.of(IDENTIFIER, INTEGER, PLUS, MINUS, STRING);
@@ -47,7 +52,16 @@ public class CaseStatementParser extends StatementParser{
         // Parsea la expresion CASE
         // El nodo SELECT adopta el suarbol de expresion com su primer hijo
         ExpressionParser expressionParser = new ExpressionParser(this);
-        selectNode.addChild(expressionParser.parse(token));
+        ICodeNode exprNode = expressionParser.parse(token);
+        selectNode.addChild(exprNode);
+
+        // Revision de tipo: el tipo de la expresion CASE debe ser
+        // entero, caracter o enumeracion.
+        TypeSpec exprType = exprNode.getTypeSpec();
+        if (!TypeChecker.isInteger(exprType) && !TypeChecker.isChar(exprType) && (exprType.getForm() != ENUMERATION)) {
+            errorHandler.flag(token, INCOMPATIBLE_TYPES, this);
+        }
+        this.expressionType = exprType;
 
         // Sincroniza al OF
         token = synchronize(OF_SET);
@@ -181,20 +195,27 @@ public class CaseStatementParser extends StatementParser{
             token = nextToken(); // consume el signo
         }
 
+        TypeSpec constantType = null;
+
         // Parsea la constante
         switch ((PascalTokenType) token.getType()) {
             case IDENTIFIER : {
                 constantNode = parseIdentifierConstant(token, sign);
+                if (constantNode != null) {
+                    constantType = constantNode.getTypeSpec();
+                }
                 break;
             }
 
             case INTEGER : {
                 constantNode = parseIntegerConstant(token.getText(), sign);
+                constantType = Predefined.integerType;
                 break;
             }
 
             case STRING: {
                 constantNode = parseCharacterConstant(token, (String) token.getValue(), sign);
+                constantType = Predefined.charType;
                 break;
             }
 
@@ -215,7 +236,15 @@ public class CaseStatementParser extends StatementParser{
             }
         }
 
-        nextToken(); // consume la constante
+        // Revision de tipo: el tipo de constante debe ser compatible
+        // en comparacion con el tipo de expresion de CASE
+        if (!TypeChecker.areComparisonCompatible(expressionType, constantType)) {
+            errorHandler.flag(token, INCOMPATIBLE_TYPES, this);
+        }
+
+        token = nextToken(); // consume la constante
+
+        constantNode.setTypeSpec(constantType);
         return constantNode;
     }
 
@@ -226,9 +255,45 @@ public class CaseStatementParser extends StatementParser{
     @return el nodo de la constante
      */
     private ICodeNode parseIdentifierConstant(Token token, TokenType sign) throws Exception {
-        // Placeholder, no se permite por ahora
-        errorHandler.flag(token, INVALID_CONSTANT, this);
-        return null;
+        ICodeNode constantNode = null;
+        TypeSpec constantType = null;
+
+        // Busca el identificador en la pila de tablas de simbolos
+        String name = token.getText().toLowerCase();
+        SymTabEntry id = symTabStack.lookup(name);
+
+        // Indefinido
+        if (id == null) {
+            id = symTabStack.enterLocal(name);
+            id.setDefinition(UNDEFINED);
+            id.setTypeSpec(Predefined.undefinedType);
+            errorHandler.flag(token, IDENTIFIER_UNDEFINED, this);
+            return null;
+        }
+
+        Definition defnCode = id.getDefinition();
+
+        // Identificador de constante
+        if ((defnCode == CONSTANT) || (defnCode == ENUMERATION_CONSTANT)) {
+            Object constantValue = id.getAttribute(CONSTANT_VALUE);
+            constantType = id.getTypeSpec();
+
+            // Revision de tipo: signo permitido solo para constantes enteras
+            if ((sign != null) && !TypeChecker.isInteger(constantType)) {
+                errorHandler.flag(token, INVALID_CONSTANT, this);
+            }
+
+            constantNode = ICodeFactory.createICodeNode(INTEGER_CONSTANT);
+            constantNode.setAttribute(VALUE, constantValue);
+        }
+
+        id.appendLineNumber(token.getLineNumber());
+
+        if (constantNode != null) {
+            constantNode.setTypeSpec(constantType);
+        }
+
+        return constantNode;
     }
 
     /*

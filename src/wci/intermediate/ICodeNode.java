@@ -52,4 +52,16 @@ public interface ICodeNode {
     @return la copia
      */
     public ICodeNode copy();
+
+    /*
+    Establece el tipo de especificacion de este nodo
+    @param typeSpec, el tipo de especificacion a establecer
+     */
+    public void setTypeSpec(TypeSpec typeSpec);
+
+    /*
+    Retorna la especificacion de tipo de este nodo
+    @return la especificacion de tipo
+     */
+    public TypeSpec getTypeSpec();
 }

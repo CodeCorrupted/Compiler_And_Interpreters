@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 
 import static wci.intermediate.icodeimpl.ICodeKeyImpl.VALUE;
+import static wci.intermediate.icodeimpl.ICodeNodeTypeImpl.STRING_CONSTANT;
 
 public class SelectExecutor extends StatementExecutor{
     public SelectExecutor(Executor parent) {
@@ -71,7 +72,11 @@ public class SelectExecutor extends StatementExecutor{
             ArrayList<ICodeNode> constantsList = constantsNode.getChildren();
             for (ICodeNode constantNode: constantsList) {
                 // Crea una entrada de la tabla de salto
+                // convierte la constante de una cadena de un solo caracter a un caracter
                 Object value = constantNode.getAttribute(VALUE);
+                if (constantNode.getType() == STRING_CONSTANT) {
+                    value = ((String) value).charAt(0);
+                }
                 jumpTable.put(value, statementNode);
             }
         }

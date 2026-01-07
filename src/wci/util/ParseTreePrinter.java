@@ -169,6 +169,29 @@ public class ParseTreePrinter {
     @param node, el nodo del arbol de parseo
      */
     private void printTypeSpec(ICodeNodeImpl node) {
+        TypeSpec typeSpec = node.getTypeSpec();
+
+        if (typeSpec != null) {
+            String saveMargin = indentation;
+            indentation += indent;
+
+            String typeName;
+            SymTabEntry typeId = typeSpec.getIdentifier();
+
+            // Tipo nombrado: imprime el nombre del identificador de tipo
+            if (typeId != null) {
+                typeName = typeId.getName();
+            }
+
+            // Tipo sin nombre: Imprime un nombre de identificador de tipo artificial
+            else {
+                int code = typeSpec.hashCode() + typeSpec.getForm().hashCode();
+                typeName = "$anon_" + Integer.toHexString(code);
+            }
+
+            printAttribute("TYPE_ID", typeName);
+            indentation = saveMargin;
+        }
     }
 
     /*
