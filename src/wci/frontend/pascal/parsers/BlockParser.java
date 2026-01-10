@@ -35,7 +35,7 @@ public class BlockParser extends PascalParserTD {
         StatementParser statementParser = new StatementParser(this);
 
         // Parsea cualquier declaracion
-        declarationsParser.parse(token);
+        declarationsParser.parse(token, routineId);
 
         token = synchronize(StatementParser.STMT_START_SET);
         TokenType tokenType = token.getType();

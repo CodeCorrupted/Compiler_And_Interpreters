@@ -28,4 +28,7 @@ public enum ICodeNodeTypeImpl implements ICodeNodeType{
     VARIABLE, SUBSCRIPTS, FIELD,
     INTEGER_CONSTANT, REAL_CONSTANT,
     STRING_CONSTANT, BOOLEAN_CONSTANT,
+
+    // Parametros
+    WRITE_PARM,
 }

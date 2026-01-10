@@ -6,6 +6,7 @@ import wci.frontend.pascal.PascalParserTD;
 import wci.frontend.pascal.PascalTokenType;
 import wci.intermediate.*;
 import wci.intermediate.icodeimpl.ICodeNodeTypeImpl;
+import wci.intermediate.symtabimpl.DefinitionImpl;
 import wci.intermediate.symtabimpl.Predefined;
 import wci.intermediate.typeimpl.TypeChecker;
 import wci.intermediate.typeimpl.TypeFormImpl;
@@ -26,6 +27,60 @@ public class VariableParser extends StatementParser{
 
     // Conjunto de sincronizacion para comenzar un subscript o un campo
     private static final EnumSet<PascalTokenType> SUBSCRIPT_FIELD_START_SET = EnumSet.of(LEFT_BRACKET, DOT);
+
+    // Establece a verdadero para parsear el nombre de una funcion
+    // como el objetivo de una asignacion
+    private boolean isFunctionTarget = false;
+
+    /*
+    Parsea el nombre de una funcion como el objetivo de una sentencia de asignacion
+    @param token, el token inicial
+    @return el nodo root del arbol de parseo generado
+    @throws Exception, si ocurrio un error
+     */
+    public ICodeNode parseFunctionNameTarget(Token token) throws Exception {
+        isFunctionTarget = true;
+        return parse(token);
+    }
+
+    /*
+    Parsea una variable
+    @param token, el token inicial
+    @param variableId, la entrada de tabla de simbolos del identificador de variable
+    @return el nodo root del arbol de parseo generado
+    @throws Exception si ocurrio un error
+     */
+    public ICodeNode parse(Token token, SymTabEntry variableId) throws Exception {
+        // Revisa como esta definida la variable
+        Definition defnCode = variableId.getDefinition();
+        if (!((defnCode == VARIABLE) || (defnCode == VAR_PARM) || (defnCode == VALUE_PARM) || (isFunctionTarget && (defnCode == DefinitionImpl.FUNCTION)))) {
+            errorHandler.flag(token, INVALID_IDENTIFIER_USAGE, this);
+        }
+
+        variableId.appendLineNumber(token.getLineNumber());
+
+        ICodeNode variableNode = ICodeFactory.createICodeNode(ICodeNodeTypeImpl.VARIABLE);
+        variableNode.setAttribute(ID, variableId);
+
+        token = nextToken(); // consume el identificador
+        TypeSpec variableType = variableId.getTypeSpec();
+
+        if (!isFunctionTarget) {
+            // Parsea subscripts de arreglo o campos de record
+            while (SUBSCRIPT_FIELD_START_SET.contains(token.getType())) {
+                ICodeNode subFldNode = token.getType() == LEFT_BRACKET ? parseSubscripts(variableType) : parseField(variableType);
+                token = currentToken();
+
+                // Actualiza el tipo de la variable
+                // El nodo variable adopta el nodo SUBSCRIPT o FIELD
+                variableType = subFldNode.getTypeSpec();
+                variableNode.addChild(subFldNode);
+            }
+        }
+
+        variableNode.setTypeSpec(variableType);
+        return variableNode;
+    }
 
     /*
     Parsea una variable
@@ -50,43 +105,6 @@ public class VariableParser extends StatementParser{
         }
 
         return parse(token, variableId);
-    }
-
-    /*
-    Parsea una variable
-    @param token, el token inicial
-    @param variableId, la entrada de tabla de simbolos del identificador de variable
-    @return el nodo root del arbol de parseo generado
-    @throws Exception, si ocurrio un error
-     */
-    public ICodeNode parse(Token token, SymTabEntry variableId) throws Exception {
-        // Revisa como la variable esta definida
-        Definition defnCode = variableId.getDefinition();
-        if ((defnCode != VARIABLE) && (defnCode != VALUE_PARM) && (defnCode != VAR_PARM)) {
-            errorHandler.flag(token, INVALID_IDENTIFIER_USAGE, this);
-        }
-
-        variableId.appendLineNumber(token.getLineNumber());
-
-        ICodeNode variableNode = ICodeFactory.createICodeNode(ICodeNodeTypeImpl.VARIABLE);
-        variableNode.setAttribute(ID, variableId);
-
-        token = nextToken(); // consume el identificador
-
-        // Parsea subscripts de arreglo o campos de record
-        TypeSpec variableType = variableId.getTypeSpec();
-        while (SUBSCRIPT_FIELD_START_SET.contains(token.getType())) {
-            ICodeNode subFldNode = token.getType() == LEFT_BRACKET ? parseSubscripts(variableType) : parseField(variableType);
-            token = currentToken();
-
-            // Actualiza el tipo de la variable
-            // El nodo variable adopta el nodo SUBSCRIPTS o FIELD
-            variableType = subFldNode.getTypeSpec();
-            variableNode.addChild(subFldNode);
-        }
-
-        variableNode.setTypeSpec(variableType);
-        return variableNode;
     }
 
     // Conjunto de sincronizacion para el token ]

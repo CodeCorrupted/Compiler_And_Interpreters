@@ -56,7 +56,7 @@ public class ConstantDefinitionsParser extends DeclarationsParser{
     @param token, el token inicial
     @throws Exception, si ocurrio un error
      */
-    public void parse(Token token) throws Exception {
+    public SymTabEntry parse(Token token, SymTabEntry parentId) throws Exception {
         token = synchronize(IDENTIFIER_SET);
 
         // Cicla para parsear una secuencia de definiciones de constantes
@@ -117,6 +117,8 @@ public class ConstantDefinitionsParser extends DeclarationsParser{
 
             token = synchronize(IDENTIFIER_SET);
         }
+
+        return null;
     }
 
     /*

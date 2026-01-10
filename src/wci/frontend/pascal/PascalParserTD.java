@@ -2,6 +2,7 @@ package wci.frontend.pascal;
 
 import wci.frontend.*;
 import wci.frontend.pascal.parsers.BlockParser;
+import wci.frontend.pascal.parsers.ProgramParser;
 import wci.frontend.pascal.parsers.StatementParser;
 import wci.intermediate.ICode;
 import wci.intermediate.ICodeFactory;
@@ -43,34 +44,14 @@ public class PascalParserTD extends Parser {
     public void parse() throws Exception {
         long startTime = System.currentTimeMillis();
 
-        ICode iCode = ICodeFactory.createICode();
         Predefined.initialize(symTabStack);
-
-        // Crea una entrada de tabla de simbolos de identificador de progrma tonto
-        routineId = symTabStack.enterLocal("DummyProgramName".toLowerCase());
-        routineId.setDefinition(DefinitionImpl.PROGRAM);
-        symTabStack.setProgramId(routineId);
-
-        // Empuja una nueva tabla de simbolos a la pila de tabla de simbolos y
-        // establce la tabla de simbolos de la rutina y el codigo intermedio
-        routineId.setAttribute(ROUTINE_SYMTAB, symTabStack.push());
-        routineId.setAttribute(ROUTINE_ICODE, iCode);
-
-        BlockParser blockParser = new BlockParser(this);
 
         try {
             Token token = nextToken();
 
-            // Parsea un bloque
-            ICodeNode rootNode = blockParser.parse(token, routineId);
-            iCode.setRoot(rootNode);
-            symTabStack.pop();
-
-            // Busca el punto final
-            token = currentToken();
-            if (token.getType() != DOT) {
-                errorHandler.flag(token, MISSING_PERIOD, this);
-            }
+            // Parsea un programa
+            ProgramParser programParser = new ProgramParser(this);
+            programParser.parse(token, null);
             token = currentToken();
 
             // envia el mensaje de resumen del parser

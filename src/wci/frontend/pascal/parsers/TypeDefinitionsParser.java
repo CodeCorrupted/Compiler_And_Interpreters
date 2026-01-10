@@ -54,7 +54,7 @@ public class TypeDefinitionsParser extends DeclarationsParser{
      */
 
     @Override
-    public void parse(Token token) throws Exception {
+    public SymTabEntry parse(Token token, SymTabEntry parentId) throws Exception {
         token = synchronize(IDENTIFIER_SET);
 
         // Cicla para parsear una secuencia de definiciones de tipos
@@ -120,5 +120,7 @@ public class TypeDefinitionsParser extends DeclarationsParser{
 
             token = synchronize(IDENTIFIER_SET);
         }
+
+        return null;
     }
 }

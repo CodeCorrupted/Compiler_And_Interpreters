@@ -3,6 +3,7 @@ package wci.frontend.pascal.parsers;
 import wci.frontend.*;
 import wci.frontend.pascal.*;
 import wci.intermediate.*;
+import wci.intermediate.symtabimpl.DefinitionImpl;
 
 import java.util.EnumSet;
 
@@ -10,6 +11,7 @@ import static wci.frontend.pascal.PascalErrorCode.*;
 import static wci.frontend.pascal.PascalTokenType.*;
 import static wci.intermediate.icodeimpl.ICodeKeyImpl.LINE;
 import static wci.intermediate.icodeimpl.ICodeNodeTypeImpl.NO_OP;
+import static wci.intermediate.symtabimpl.DefinitionImpl.UNDEFINED;
 
 public class StatementParser extends PascalParserTD {
     /*
@@ -46,8 +48,40 @@ public class StatementParser extends PascalParserTD {
 
             // Una sentencia de asignacion comienza con un identificador de variable
             case IDENTIFIER: {
-                AssignmentStatementParser assignmentParser = new AssignmentStatementParser(this);
-                statementNode = assignmentParser.parse(token);
+                String name = token.getText().toLowerCase();
+                SymTabEntry id = symTabStack.lookup(name);
+                Definition idDefn = id != null ? id.getDefinition() : UNDEFINED;
+
+                // Sentencia de asignacion o llamada a proceso
+                switch ((DefinitionImpl) idDefn) {
+
+                    case VARIABLE:
+                    case VALUE_PARM:
+                    case VAR_PARM:
+                    case UNDEFINED: {
+                        AssignmentStatementParser assignmentParser = new AssignmentStatementParser(this);
+                        statementNode = assignmentParser.parse(token);
+                        break;
+                    }
+
+                    case FUNCTION: {
+                        AssignmentStatementParser assignmentParser = new AssignmentStatementParser(this);
+                        statementNode =  assignmentParser.parseFunctionNameAssignment(token);
+                        break;
+                    }
+
+                    case PROCEDURE: {
+                        CallParser callParser = new CallParser(this);
+                        statementNode = callParser.parse(token);
+                        break;
+                    }
+
+                    default: {
+                        errorHandler.flag(token, UNEXPECTED_TOKEN, this);
+                        token = nextToken(); // consume el identificador
+                    }
+                }
+
                 break;
             }
 

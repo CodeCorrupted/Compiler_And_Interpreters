@@ -50,7 +50,7 @@ public class RecordTypeParser extends TypeSpecificationParser{
         // Parsea las declaraciones de campos
         VariableDeclarationsParser variableDeclarationsParser = new VariableDeclarationsParser(this);
         variableDeclarationsParser.setDefinition(FIELD);
-        variableDeclarationsParser.parse(token);
+        variableDeclarationsParser.parse(token, null);
 
         // Saca la tabla de simbolos del record
         symTabStack.pop();

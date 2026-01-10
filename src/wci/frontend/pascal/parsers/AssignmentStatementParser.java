@@ -45,7 +45,7 @@ public class AssignmentStatementParser extends StatementParser{
 
         // Parsea la variable objetivo
         VariableParser variableParser = new VariableParser(this);
-        ICodeNode targetNode = variableParser.parse(token);
+        ICodeNode targetNode = isFunctionTarget ? variableParser.parseFunctionNameTarget(token) : variableParser.parse(token);
         TypeSpec targetType = targetNode != null ? targetNode.getTypeSpec() : Predefined.undefinedType;
 
         // El nodo ASSIGN adopta el nodo de variable como su primer hijo
@@ -73,5 +73,20 @@ public class AssignmentStatementParser extends StatementParser{
 
         assignNode.setTypeSpec(targetType);
         return assignNode;
+    }
+
+    // Establece a verdadero para parsear el nombre de una funcion
+    // como el objetivo de una asignacion
+    private boolean isFunctionTarget = false;
+
+    /*
+    Parsea una asignacion al nombre de una funcion
+    @param token, token
+    @return ICodeNode
+    @throws Exception, si ocurrio un error
+     */
+    public ICodeNode parseFunctionNameAssignment(Token token) throws Exception {
+        isFunctionTarget = true;
+        return parse(token);
     }
 }
