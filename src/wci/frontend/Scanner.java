@@ -66,30 +66,20 @@ public abstract class Scanner {
     Salta a la siguiente linea
      */
     public void skipToNextLine() throws Exception {
-        char ch = currentChar();
-
-        while ((ch != Source.EOL) && (ch != Source.EOF)) {
-            ch = nextChar();
-        }
-
-        // Consumir el EOL si corresponde
-        if (ch == Source.EOL) {
-            nextChar();
-        }
+        source.skipToNextLine();
     }
 
     /*
     Al final del archivo?
      */
     public boolean atEof() throws Exception {
-        return currentChar() == Source.EOF;
+        return source.atEof();
     }
 
     /*
     Al final de la linea?
      */
     public boolean atEol() throws Exception {
-        char ch = currentChar();
-        return (ch == Source.EOF) || (ch == Source.EOL);
+        return source.atEol();
     }
 }

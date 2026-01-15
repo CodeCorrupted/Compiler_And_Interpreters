@@ -152,4 +152,34 @@ public class Source implements MessageProducer {
     public void sendMessage(Message message) {
         messageHandler.sendMessage(message);
     }
+
+    /*
+    Salta a la siguiente linea
+     */
+    public void skipToNextLine() throws Exception {
+        if (line != null) {
+            currentPos = line.length() + 1;
+        }
+    }
+
+    /*
+    @return verdadero si esta al final de la linea, sino retorna falso
+    @throws Exception si ocurrio un error
+     */
+    public boolean atEol() throws Exception{
+        return (line != null) && (currentPos == line.length());
+    }
+
+    /*
+    @return verdadero si esta al final del archivo, sino retorna falso
+    @throws Exception si ocurrio un error
+     */
+    public boolean atEof() throws Exception {
+        // Primera vez?
+        if (currentPos == -2) {
+            readLine();
+        }
+
+        return line == null;
+    }
 }

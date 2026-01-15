@@ -1,6 +1,7 @@
 package wci.backend.interpreter;
 
 import wci.backend.Backend;
+import wci.backend.BackendFactory;
 import wci.backend.interpreter.executors.CallDeclaredExecutor;
 import wci.backend.interpreter.memoryimpl.MemoryFactory;
 import wci.frontend.Scanner;
@@ -11,9 +12,14 @@ import wci.message.Message;
 
 import java.io.*;
 
+import static wci.backend.interpreter.DebuggerType.COMMAND_LINE;
 import static wci.intermediate.icodeimpl.ICodeKeyImpl.ID;
 import static wci.intermediate.icodeimpl.ICodeNodeTypeImpl.CALL;
 import static wci.message.MessageType.INTERPRETER_SUMMARY;
+/*
+Executor
+El ejecutor para un interprete back end
+ */
 
 public class Executor extends Backend {
     protected static int executionCount;
@@ -23,16 +29,26 @@ public class Executor extends Backend {
     protected static Scanner standardIn; // entrada entandar
     protected static PrintWriter standardOut; // salida entandar
 
+    protected Debugger debugger; // depurador a nivel de codigo fuente interactivo
+
     static {
         executionCount = 0;
         runtimeStack = MemoryFactory.createRuntimeStack();
         errorHandler = new RuntimeErrorHandler();
+        standardOut = new PrintWriter(new PrintStream(System.out));
+    }
 
+    /*
+    Constructor
+     */
+    public Executor(String inputPath) {
         try {
-            standardIn = new PascalScanner(new Source(new BufferedReader(new InputStreamReader(System.in))));
-            standardOut = new PrintWriter(new PrintStream(System.out));
-        } catch (IOException ignored) {
-        }
+            standardIn = inputPath != null ?
+                        new PascalScanner(new Source(new BufferedReader(new FileReader(inputPath)))) :
+                        new PascalScanner(new Source(new BufferedReader(new InputStreamReader(System.in))));
+        } catch (IOException ignored) {}
+
+        debugger = BackendFactory.createDebugger(COMMAND_LINE, this, runtimeStack);
     }
 
     /*

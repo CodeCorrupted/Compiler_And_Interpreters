@@ -1,4 +1,5 @@
 import java.io.BufferedReader;
+import java.io.File;
 import java.io.FileReader;
 
 import wci.frontend.*;
@@ -79,13 +80,67 @@ public class Pascal {
         }
     }
 
+    /*
+    Compila o interpreta un programa fuente Pascal
+    @param operation, ya sea "compile" o "execute"
+    @param filePath, ruta del archivo fuente
+    @param inputPath, ruta del archivo de datos de entrada
+    @param flags, las opciones de la linea de comandos
+     */
+    public Pascal(String operation, String filepath, String inputPath, String flags) throws Exception {
+        try {
+            intermediate = flags.indexOf('i') > -1;
+            xref = flags.indexOf('x') > -1;
+            lines = flags.indexOf('l') > -1;
+            assign = flags.indexOf('a') > -1;
+            fetch = flags.indexOf('f') > -1;
+            call = flags.indexOf('c') > -1;
+            returnn = flags.indexOf('r') > -1;
+
+            source = new Source(new BufferedReader(new FileReader(filepath)));
+            source.addMessageListener(new SourceMessageListener());
+
+            parser = FrontendFactory.createParser("Pascal", "top-down", source);
+            parser.addMessageListener(new ParserMessageListener());
+
+            backend = BackendFactory.createBackend(operation, inputPath);
+            backend.addMessageListener(new BackendMessageListener());
+
+            parser.parse();
+            source.close();
+
+            if (parser.getErrorCount() == 0) {
+                symTabStack = parser.getSymTabStack();
+
+                SymTabEntry programId = symTabStack.getProgramId();
+                iCode = (ICode) programId.getAttribute(ROUTINE_ICODE);
+
+                if (xref) {
+                    CrossReferencer crossReferencer = new CrossReferencer();
+                    crossReferencer.print(symTabStack);
+                }
+
+                if (intermediate) {
+                    ParseTreePrinter treePrinter = new ParseTreePrinter(System.out);
+                    treePrinter.print(symTabStack);
+                }
+
+                backend.process(iCode, symTabStack);
+            }
+        } catch (Exception ex) {
+            System.out.println("*** Error de traduccion interna ***");
+            ex.printStackTrace();
+        }
+    }
+
     private static final String FLAGS = "[-ix]";
     private static final String USAGE = "Uso: Pascal execute|compile " + FLAGS + " <ruta del archivo fuente>";
 
     /*
     El metodo main.
     @param args, argumentos de la linea de comandos: "compile" o "execute", seguido
-    por las flags opcionales, seguido por la ruta del archivo fuente.
+    por las flags opcionales, seguido por la ruta opcional del archivo fuente, seguido de
+    la ruta opcional de un archivo de datos de entrada de ejecucion
      */
 
     public static void main(String[] args) {
@@ -105,13 +160,28 @@ public class Pascal {
                 flags += args[i].substring(1);
             }
 
+            String sourcePath = null;
+            String inputPath = null;
+
             // ruta de la fuente
             if (i < args.length) {
-                String path = args[i];
-                new Pascal(operation, path, flags);
+                sourcePath = args[i];
             } else {
                 throw new Exception();
             }
+
+            // Ruta del archivo de datos de entrada de ejecucion
+            if (++i < args.length) {
+                inputPath = args[i];
+
+                File inputFile = new File(inputPath);
+                if (! inputFile.exists()) {
+                    System.out.println("Input file '" + inputFile + "' does not exist.");
+                    throw new Exception();
+                }
+            }
+
+            new Pascal(operation, sourcePath, inputPath, flags);
         } catch (Exception ex) {
             System.out.println(USAGE);
         }
