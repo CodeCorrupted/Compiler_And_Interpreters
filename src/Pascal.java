@@ -11,7 +11,7 @@ import wci.util.ParseTreePrinter;
 
 import static wci.frontend.pascal.PascalTokenType.STRING;
 import static wci.intermediate.symtabimpl.SymTabKeyImpl.ROUTINE_ICODE;
-import static wci.message.MessageType.*;
+import static wci.ide.IDEControl.*;
 
 /*
 Pascal
@@ -212,8 +212,6 @@ public class Pascal {
     }
 
     private static final String PARSER_SUMMARY_FORMAT = "\n%,20d lineas fuente." + "\n%,20d errores de sintaxis." + "\n%,20.2f segundos de tiempo total de parseo\n";
-    private static final String TOKEN_FORMAT = ">>> %-15s line=%03d, pos=%2d, text=\"%s\"";
-    private static final String VALUE_FORMAT = ">>>              value=%s";
     private static final int PREFIX_WIDTH = 5;
 
     /*
@@ -226,24 +224,9 @@ public class Pascal {
          */
         public void messageReceived(Message message) {
             MessageType type = message.getType();
-            switch (type) {
-                case TOKEN: {
-                    Object body[] = (Object[]) message.getBody();
-                    int line = (Integer) body[0];
-                    int position = (Integer) body[1];
-                    TokenType tokenType = (TokenType) body[2];
-                    String tokenText = (String) body[3];
-                    Object tokenValue = body[4];
 
-                    System.out.println(String.format(TOKEN_FORMAT, tokenType, line, position, tokenText));
-                    if (tokenValue != null) {
-                        if (tokenType == STRING) {
-                            tokenValue = "\"" + tokenValue + "\"";
-                        }
-                        System.out.println(String.format(VALUE_FORMAT, tokenValue));
-                    }
-                    break;
-                }
+            switch (type) {
+
                 case SYNTAX_ERROR: {
                     Object body[] = (Object[]) message.getBody();
                     int lineNumber = (Integer) body[0];
@@ -251,28 +234,25 @@ public class Pascal {
                     String tokenText = (String) body[2];
                     String errorMessage = (String) body[3];
 
-                    int spaceCount = PREFIX_WIDTH + position;
                     StringBuilder flagBuffer = new StringBuilder();
-                    // Agrega espacios hasta la posicion del error
-                    for (int i = 1; i < spaceCount ; i++) {
-                        flagBuffer.append(' ');
-                    }
 
-                    // Un puntero al error seguido del mensaje de error
-                    flagBuffer.append("^\n*** ").append(errorMessage);
+                    flagBuffer.append(String.format(SYNTAX_TAG + "%d: %s", lineNumber, errorMessage));
 
-                    // Si hay, texto del token erroneo
+                    // Texto del token malo, si lo hay
                     if (tokenText != null) {
                         flagBuffer.append(" [at \"").append(tokenText).append("\"]");
                     }
+
                     System.out.println(flagBuffer.toString());
                     break;
                 }
+
                 case PARSER_SUMMARY: {
                     Number body[] = (Number[]) message.getBody();
                     int statementCount = (Integer) body[0];
                     int syntaxErrors = (Integer) body[1];
                     float elapsedTime = (Float) body[2];
+
                     System.out.printf(PARSER_SUMMARY_FORMAT, statementCount, syntaxErrors, elapsedTime);
                     break;
                 }
@@ -280,7 +260,7 @@ public class Pascal {
         }
     }
 
-    private static final String INTERPRETER_SUMMARY_FORMAT = "\n%,20d sentencias ejecutadas." + "\n%,20d errores en tiempo de ejecucion." + "\n%,20.2f segundos de tiempo de ejecucion total.\n";
+    private static final String INTERPRETER_SUMMARY_FORMAT = INTERPRETER_TAG + "%,d statements executed, %,d runtime errors, " + "%,.2f seconds total execution time.\n";
     private static final String COMPILER_SUMMARY_FORMAT = "\n%,20d instrucciones generadas." + "\n%,20.2f segundos en total de tiempo de generacion del codigo.\n";
     private static final String LINE_FORMAT = ">>> AT LINE %03d\n";
     private static final String ASSIGN_FORMAT = ">>> AT LINE %03d: %s = %s\n";
@@ -304,15 +284,19 @@ public class Pascal {
          */
         public void messageReceived(Message message) {
             MessageType type = message.getType();
+
             switch (type) {
+
                 case INTERPRETER_SUMMARY: {
                     Number body[] = (Number[]) message.getBody();
                     int executionCount = (Integer) body[0];
                     int runtimeErrors = (Integer) body[1];
                     float elapsedTime = (Float) body[2];
+
                     System.out.printf(INTERPRETER_SUMMARY_FORMAT, executionCount, runtimeErrors, elapsedTime);
                     break;
                 }
+
                 case COMPILER_SUMMARY: {
                     Number body[] = (Number[]) message.getBody();
                     int instructionCount = (Integer) body[0];

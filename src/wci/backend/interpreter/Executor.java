@@ -13,6 +13,7 @@ import wci.message.Message;
 import java.io.*;
 
 import static wci.backend.interpreter.DebuggerType.COMMAND_LINE;
+import static wci.backend.interpreter.DebuggerType.GUI;
 import static wci.intermediate.icodeimpl.ICodeKeyImpl.ID;
 import static wci.intermediate.icodeimpl.ICodeNodeTypeImpl.CALL;
 import static wci.message.MessageType.INTERPRETER_SUMMARY;
@@ -48,7 +49,8 @@ public class Executor extends Backend {
                         new PascalScanner(new Source(new BufferedReader(new InputStreamReader(System.in))));
         } catch (IOException ignored) {}
 
-        debugger = BackendFactory.createDebugger(COMMAND_LINE, this, runtimeStack);
+        //debugger = BackendFactory.createDebugger(COMMAND_LINE, this, runtimeStack);
+        debugger = BackendFactory.createDebugger(GUI, this, runtimeStack);
     }
 
     /*

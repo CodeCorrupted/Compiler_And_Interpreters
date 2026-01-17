@@ -23,8 +23,8 @@ public class CommandProcessor {
     private Debugger debugger; // el depurador
     private boolean stepping; // verdadero cuando se ejecuta paso a paso
 
-    public CommandProcessor(CommandLineDebugger commandLineDebugger) {
-        this.debugger = commandLineDebugger;
+    public CommandProcessor(Debugger debugger) {
+        this.debugger = debugger;
         this.stepping = true;
     }
 

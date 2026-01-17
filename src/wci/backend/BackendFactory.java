@@ -11,6 +11,7 @@ import wci.backend.interpreter.DebuggerType;
 import wci.backend.interpreter.Executor;
 import wci.backend.interpreter.RuntimeStack;
 import wci.backend.interpreter.debuggerimpl.CommandLineDebugger;
+import wci.backend.interpreter.debuggerimpl.GUIDebugger;
 import wci.intermediate.TypeSpec;
 import wci.intermediate.symtabimpl.Predefined;
 
@@ -83,7 +84,7 @@ public class BackendFactory {
             }
 
             case GUI: {
-                return null;
+                return new GUIDebugger(backend, runtimeStack);
             }
 
             default: return null;
